@@ -29,11 +29,7 @@ type PageChangeMsg struct {
 	ToPage   domain.Page
 }
 
-// FocusChangeMsg for focus area changes
-type FocusChangeMsg struct {
-	FromArea domain.FocusArea
-	ToArea   domain.FocusArea
-}
+// FocusChangeMsg removed - no longer using focus areas
 
 // SidebarSelectMsg for sidebar item selection
 type SidebarSelectMsg struct {
@@ -185,15 +181,7 @@ func NavigateToPage(page domain.Page) tea.Cmd {
 	}
 }
 
-// ChangeFocus creates a command to change focus area
-func ChangeFocus(area domain.FocusArea) tea.Cmd {
-	return func() tea.Msg {
-		return NavigationMsg{
-			Type: NavFocusChange,
-			Data: FocusChangeMsg{ToArea: area},
-		}
-	}
-}
+// ChangeFocus removed - no longer using focus areas
 
 // SelectSidebarItem creates a command to select a sidebar item
 func SelectSidebarItem(itemID string, index int) tea.Cmd {
@@ -277,10 +265,7 @@ func (m *Model) HandleNavigationMsg(msg NavigationMsg) tea.Cmd {
 		if data, ok := msg.Data.(PageChangeMsg); ok {
 			return m.handlePageChange(data)
 		}
-	case NavFocusChange:
-		if data, ok := msg.Data.(FocusChangeMsg); ok {
-			return m.handleFocusChange(data)
-		}
+	// NavFocusChange removed - no longer using focus areas
 	case NavSidebarSelect:
 		if data, ok := msg.Data.(SidebarSelectMsg); ok {
 			return m.handleSidebarSelect(data)
@@ -345,13 +330,7 @@ func (m *Model) handlePageChange(msg PageChangeMsg) tea.Cmd {
 	return nil
 }
 
-func (m *Model) handleFocusChange(msg FocusChangeMsg) tea.Cmd {
-	m.Navigation.FocusArea = msg.ToArea
-	m.UI.HeaderDirty = true
-	m.UI.SidebarDirty = true
-	m.UI.ContentDirty = true
-	return nil
-}
+// handleFocusChange removed - no longer using focus areas
 
 func (m *Model) handleSidebarSelect(msg SidebarSelectMsg) tea.Cmd {
 	m.Navigation.SelectedSidebarIndex = msg.ItemIndex

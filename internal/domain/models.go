@@ -27,14 +27,7 @@ func (p Page) String() string {
 	}
 }
 
-// FocusArea represents which UI area has focus
-type FocusArea int
-
-const (
-	FocusHeader FocusArea = iota
-	FocusSidebar
-	FocusContent
-)
+// FocusArea enum removed - using global navigation instead
 
 // Profile represents the user's profile information
 type Profile struct {

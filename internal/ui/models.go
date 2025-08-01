@@ -26,11 +26,10 @@ type Model struct {
 
 // NavigationModel handles navigation state and logic
 type NavigationModel struct {
-	CurrentPage    domain.Page
-	FocusArea      domain.FocusArea  
-	SidebarItems   []domain.SidebarItem
+	CurrentPage          domain.Page
+	SidebarItems         []domain.SidebarItem
 	SelectedSidebarIndex int
-	NavItems       []NavItem
+	NavItems             []NavItem
 	SelectedNavIndex     int
 }
 
@@ -105,11 +104,10 @@ func NewModel(portfolio *domain.PortfolioData) *Model {
 	model := &Model{
 		Navigation: &NavigationModel{
 			CurrentPage:          domain.PageAbout,
-			FocusArea:           domain.FocusHeader,
-			SidebarItems:        generateSidebarItems(domain.PageAbout, portfolio),
+			SidebarItems:         generateSidebarItems(domain.PageAbout, portfolio),
 			SelectedSidebarIndex: 0,
-			NavItems:            navItems,
-			SelectedNavIndex:    0,
+			NavItems:             navItems,
+			SelectedNavIndex:     0,
 		},
 		Data: &DataModel{
 			Portfolio:    portfolio,
@@ -153,43 +151,15 @@ func (m *Model) Init() tea.Cmd {
 
 // Update implements the Bubbletea update interface
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	var cmd tea.Cmd
-	var cmds []tea.Cmd
-
-	// Handle global messages first
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.handleWindowResize(msg)
 		return m, nil
 	case tea.KeyMsg:
-		if msg.String() == "ctrl+c" || msg.String() == "q" {
-			m.Quitting = true
-			return m, tea.Quit
-		}
-		// Continue processing the key message for focus-specific handling
+		return m.handleKeyInput(msg)
 	}
 
-	// Route message to appropriate handler based on focus
-	switch m.Navigation.FocusArea {
-	case domain.FocusHeader:
-		cmd = m.handleHeaderInput(msg)
-	case domain.FocusSidebar:
-		cmd = m.handleSidebarInput(msg)
-	case domain.FocusContent:
-		cmd = m.handleContentInput(msg)
-	}
-
-	if cmd != nil {
-		cmds = append(cmds, cmd)
-	}
-
-	// Handle navigation changes
-	if m.navigationChanged() {
-		m.updateSidebarItems()
-		m.invalidateViews()
-	}
-
-	return m, tea.Batch(cmds...)
+	return m, nil
 }
 
 // View implements the Bubbletea view interface  
@@ -200,6 +170,44 @@ func (m *Model) View() string {
 
 	// Use the layout manager to render the view
 	return m.layoutManager.RenderLayout(m)
+}
+
+// handleKeyInput processes all keyboard input globally
+func (m *Model) handleKeyInput(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	// Quit keys
+	case "ctrl+c", "q":
+		m.Quitting = true
+		return m, tea.Quit
+		
+	// Horizontal navigation (top nav)
+	case "left", "h":
+		m.navigatePrevPage()
+	case "right", "l":
+		m.navigateNextPage()
+		
+	// Vertical navigation (sidebar)
+	case "up", "k":
+		m.navigatePrevSidebarItem()
+	case "down", "j":
+		m.navigateNextSidebarItem()
+		
+	// Selection
+	case "enter":
+		m.selectSidebarItem()
+		
+	// Page hotkeys
+	case "1":
+		m.navigateToPage(domain.PageAbout)
+	case "2":
+		m.navigateToPage(domain.PageExperience)
+	case "3":
+		m.navigateToPage(domain.PageProjects)
+	case "4":
+		m.navigateToPage(domain.PageContact)
+	}
+	
+	return m, nil
 }
 
 // Helper methods for model management
@@ -215,85 +223,23 @@ func (m *Model) handleWindowResize(msg tea.WindowSizeMsg) {
 	m.invalidateViews()
 }
 
-func (m *Model) handleHeaderInput(msg tea.Msg) tea.Cmd {
-	switch msg := msg.(type) {
-	case tea.KeyMsg:
-		switch msg.String() {
-		case "tab":
-			m.Navigation.FocusArea = domain.FocusSidebar
-			m.UI.HeaderDirty = true
-			m.UI.SidebarDirty = true
-		case "1", "2", "3", "4":
-			return m.handlePageHotkey(msg.String())
-		case "left", "h":
-			m.navigatePrevPage()
-		case "right", "l":
-			m.navigateNextPage()
-		}
-	}
-	return nil
-}
-
-func (m *Model) handleSidebarInput(msg tea.Msg) tea.Cmd {
-	switch msg := msg.(type) {
-	case tea.KeyMsg:
-		switch msg.String() {
-		case "tab":
-			m.Navigation.FocusArea = domain.FocusContent
-			m.UI.SidebarDirty = true
-			m.UI.ContentDirty = true
-		case "up", "k":
-			m.navigatePrevSidebarItem()
-			return nil
-		case "down", "j":
-			m.navigateNextSidebarItem()
-			return nil
-		case "enter":
-			m.selectSidebarItem()
-			return nil
-		}
-	}
-	return nil
-}
-
-func (m *Model) handleContentInput(msg tea.Msg) tea.Cmd {
-	switch msg := msg.(type) {
-	case tea.KeyMsg:
-		switch msg.String() {
-		case "tab":
-			m.Navigation.FocusArea = domain.FocusHeader
-			m.UI.ContentDirty = true
-			m.UI.HeaderDirty = true
-		case "up", "k":
-			// Handle content scrolling
-		case "down", "j":
-			// Handle content scrolling
-		}
-	}
-	return nil
-}
-
-func (m *Model) handlePageHotkey(key string) tea.Cmd {
-	var page domain.Page
-	switch key {
-	case "1":
-		page = domain.PageAbout
-	case "2":
-		page = domain.PageExperience
-	case "3":
-		page = domain.PageProjects
-	case "4":
-		page = domain.PageContact
-	default:
-		return nil
-	}
-	
+// navigateToPage changes to a specific page
+func (m *Model) navigateToPage(page domain.Page) {
 	if page != m.Navigation.CurrentPage {
 		m.Navigation.CurrentPage = page
+		
+		// Update the SelectedNavIndex to match the new page
+		for i, navItem := range m.Navigation.NavItems {
+			if navItem.Page == page {
+				m.Navigation.SelectedNavIndex = i
+				break
+			}
+		}
+		
 		m.updateNavSelection()
-		return nil
+		m.updateSidebarItems()
+		m.invalidateViews()
 	}
-	return nil
 }
 
 func (m *Model) navigatePrevPage() {
@@ -301,6 +247,8 @@ func (m *Model) navigatePrevPage() {
 		m.Navigation.SelectedNavIndex--
 		m.Navigation.CurrentPage = m.Navigation.NavItems[m.Navigation.SelectedNavIndex].Page
 		m.updateNavSelection()
+		m.updateSidebarItems()
+		m.invalidateViews()
 	}
 }
 
@@ -309,6 +257,8 @@ func (m *Model) navigateNextPage() {
 		m.Navigation.SelectedNavIndex++
 		m.Navigation.CurrentPage = m.Navigation.NavItems[m.Navigation.SelectedNavIndex].Page
 		m.updateNavSelection()
+		m.updateSidebarItems()
+		m.invalidateViews()
 	}
 }
 
@@ -334,10 +284,6 @@ func (m *Model) selectSidebarItem() {
 	m.UI.ContentDirty = true
 }
 
-func (m *Model) navigationChanged() bool {
-	// Simple change detection - in a real implementation, you'd compare states
-	return m.UI.HeaderDirty || m.UI.SidebarDirty
-}
 
 func (m *Model) updateSidebarItems() {
 	m.Navigation.SidebarItems = generateSidebarItems(m.Navigation.CurrentPage, m.Data.Portfolio)

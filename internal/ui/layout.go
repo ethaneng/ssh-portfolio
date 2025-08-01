@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// LayoutManager handles the 3-panel layout rendering and focus management
+// LayoutManager handles the 3-panel layout rendering
 type LayoutManager struct {
 	styles  *Styles
 	width   int
@@ -82,28 +82,21 @@ func (lm *LayoutManager) renderHeader(m *Model) string {
 	
 	headerStyle := lm.styles.Header.Copy().Width(lm.width)
 	
-	// Apply focus styling
-	if m.Navigation.FocusArea == domain.FocusHeader {
-		headerStyle = headerStyle.BorderForeground(lm.styles.Theme.Focus)
-	}
-	
 	// Render navigation items
 	var navItems []string
 	for i, item := range m.Navigation.NavItems {
 		var style lipgloss.Style
 		
-		// Determine style based on selection and focus
-		if item.Selected && m.Navigation.FocusArea == domain.FocusHeader {
-			style = lm.styles.NavItemFocused
-		} else if item.Selected {
+		// Determine style based on selection
+		if item.Selected {
 			style = lm.styles.NavItemSelected
 		} else {
 			style = lm.styles.NavItem
 		}
 		
-		// Add focus indicator for currently focused nav item
+		// Add selection indicator for currently selected nav item
 		prefix := ""
-		if m.Navigation.FocusArea == domain.FocusHeader && i == m.Navigation.SelectedNavIndex {
+		if i == m.Navigation.SelectedNavIndex {
 			prefix = "▶ "
 		}
 		
@@ -115,7 +108,7 @@ func (lm *LayoutManager) renderHeader(m *Model) string {
 	navContent := lipgloss.JoinHorizontal(lipgloss.Left, navItems...)
 	
 	// Add help text on the right
-	helpText := lm.styles.Muted.Render("Tab: Navigate • hjkl/arrows: Move • 1-4: Pages • q: Quit")
+	helpText := lm.styles.Muted.Render("h/l or ←/→: Pages • j/k or ↑/↓: Items • 1-4: Quick Nav • q: Quit")
 	
 	// Calculate spacing to right-align help text
 	usedWidth := lipgloss.Width(navContent) + lipgloss.Width(helpText)
@@ -156,20 +149,13 @@ func (lm *LayoutManager) renderSidebar(m *Model) string {
 		Width(lm.sidebarWidth).
 		Height(lm.contentHeight)
 	
-	// Apply focus styling
-	if m.Navigation.FocusArea == domain.FocusSidebar {
-		sidebarStyle = sidebarStyle.BorderForeground(lm.styles.Theme.Focus)
-	}
-	
 	// Render sidebar items
 	var items []string
 	for i, item := range m.Navigation.SidebarItems {
 		var style lipgloss.Style
 		
-		// Determine style based on selection and focus
-		if item.Selected && m.Navigation.FocusArea == domain.FocusSidebar {
-			style = lm.styles.SidebarItemFocused
-		} else if item.Selected {
+		// Determine style based on selection
+		if item.Selected {
 			style = lm.styles.SidebarItemSelected
 		} else {
 			style = lm.styles.SidebarItem
@@ -177,7 +163,7 @@ func (lm *LayoutManager) renderSidebar(m *Model) string {
 		
 		// Add selection indicator
 		prefix := "  "
-		if m.Navigation.FocusArea == domain.FocusSidebar && i == m.Navigation.SelectedSidebarIndex {
+		if i == m.Navigation.SelectedSidebarIndex {
 			prefix = "▶ "
 		} else if item.Selected {
 			prefix = "• "
@@ -208,14 +194,6 @@ func (lm *LayoutManager) renderContent(m *Model) string {
 	contentStyle := lm.styles.Content.Copy().
 		Width(lm.contentWidth).
 		Height(lm.contentHeight)
-	
-	// Apply focus styling
-	if m.Navigation.FocusArea == domain.FocusContent {
-		contentStyle = contentStyle.
-			BorderStyle(lipgloss.NormalBorder()).
-			BorderForeground(lm.styles.Theme.Focus).
-			BorderLeft(true)
-	}
 	
 	// Get content based on current page and sidebar selection
 	content := lm.getContentForCurrentSelection(m)

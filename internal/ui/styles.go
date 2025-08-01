@@ -1,8 +1,6 @@
 package ui
 
 import (
-	"strings"
-	"ssh-portfolio/internal/domain"
 	"github.com/charmbracelet/lipgloss"
 )
 
@@ -279,115 +277,7 @@ func NewStyles(theme Theme) *Styles {
 	return s
 }
 
-// GetFocusStyle returns the appropriate style based on focus state
-func (s *Styles) GetFocusStyle(area domain.FocusArea, currentFocus domain.FocusArea, baseStyle, focusedStyle lipgloss.Style) lipgloss.Style {
-	if area == currentFocus {
-		return focusedStyle
-	}
-	return baseStyle
-}
+// GetFocusStyle removed - no longer using focus areas
 
-// GetBorderStyle returns border style based on focus
-func (s *Styles) GetBorderStyle(focused bool) lipgloss.Style {
-	if focused {
-		return s.BorderFocused
-	}
-	return s.Border
-}
-
-// Layout helper methods
-
-// RenderHeader renders the header with navigation items
-func (s *Styles) RenderHeader(navItems []NavItem, focusArea domain.FocusArea, width int) string {
-	headerStyle := s.Header.Copy().Width(width)
-	
-	if focusArea == domain.FocusHeader {
-		headerStyle = headerStyle.BorderForeground(s.Theme.Focus)
-	}
-	
-	var items []string
-	for _, item := range navItems {
-		var style lipgloss.Style
-		if item.Selected && focusArea == domain.FocusHeader {
-			style = s.NavItemFocused
-		} else if item.Selected {
-			style = s.NavItemSelected
-		} else {
-			style = s.NavItem
-		}
-		
-		itemText := item.Label
-		if item.Hotkey != "" {
-			itemText = item.Hotkey + ". " + item.Label
-		}
-		
-		items = append(items, style.Render(itemText))
-	}
-	
-	content := lipgloss.JoinHorizontal(lipgloss.Left, items...)
-	
-	// Add help text on the right
-	helpText := s.Muted.Render("Tab: Navigate • hjkl/arrows: Move • q: Quit")
-	
-	// Calculate spacing
-	availableWidth := width - lipgloss.Width(content) - lipgloss.Width(helpText) - 4
-	if availableWidth < 0 {
-		availableWidth = 0
-	}
-	
-	headerContent := lipgloss.JoinHorizontal(
-		lipgloss.Left,
-		content,
-		strings.Repeat(" ", availableWidth),
-		helpText,
-	)
-	
-	return headerStyle.Render(headerContent)
-}
-
-// RenderSidebar renders the sidebar with items
-func (s *Styles) RenderSidebar(items []domain.SidebarItem, focusArea domain.FocusArea, height int) string {
-	sidebarStyle := s.Sidebar.Copy().Height(height)
-	
-	if focusArea == domain.FocusSidebar {
-		sidebarStyle = sidebarStyle.BorderForeground(s.Theme.Focus)
-	}
-	
-	var renderedItems []string
-	for _, item := range items {
-		var style lipgloss.Style
-		if item.Selected && focusArea == domain.FocusSidebar {
-			style = s.SidebarItemFocused
-		} else if item.Selected {
-			style = s.SidebarItemSelected
-		} else {
-			style = s.SidebarItem
-		}
-		
-		prefix := "  "
-		if item.Selected && focusArea == domain.FocusSidebar {
-			prefix = "▶ "
-		} else if item.Selected {
-			prefix = "• "
-		}
-		
-		renderedItems = append(renderedItems, style.Render(prefix+item.Label))
-	}
-	
-	content := lipgloss.JoinVertical(lipgloss.Left, renderedItems...)
-	return sidebarStyle.Render(content)
-}
-
-// RenderContent renders the main content area
-func (s *Styles) RenderContent(content string, focusArea domain.FocusArea, width, height int) string {
-	contentStyle := s.Content.Copy().Width(width).Height(height)
-	
-	if focusArea == domain.FocusContent {
-		contentStyle = contentStyle.
-			BorderStyle(lipgloss.NormalBorder()).
-			BorderForeground(s.Theme.Focus)
-	}
-	
-	return contentStyle.Render(content)
-}
+// Old focus-based rendering methods removed - using LayoutManager instead
 
