@@ -256,6 +256,44 @@ func Tick(duration time.Duration) tea.Cmd {
 // TickMsg represents a periodic tick for animations
 type TickMsg struct{}
 
+// ConnectionMsg represents connection state changes
+type ConnectionMsg struct {
+	Stage   int
+	Message string
+	Progress float64
+}
+
+// NavigationFeedbackMsg represents navigation feedback events
+type NavigationFeedbackMsg struct {
+	Action        string
+	TransitionDir int
+	Timestamp     time.Time
+}
+
+// LoadingMsg represents loading state changes
+type LoadingMsg struct {
+	IsLoading bool
+	Message   string
+	Progress  float64
+	Error     error
+}
+
+// PageTransitionMsg represents page transition events
+type PageTransitionMsg struct {
+	Stage    int // 0=start, 1=fade_out, 2=fade_in, 3=complete
+	FromPage domain.Page
+	ToPage   domain.Page
+	Progress float64
+}
+
+// TypewriterMsg represents typewriter animation events
+type TypewriterMsg struct {
+	Text   string
+	Index  int
+	Target string
+	Complete bool
+}
+
 // Message handlers
 
 // HandleNavigationMsg processes navigation messages

@@ -9,89 +9,92 @@ import (
 func LoadSamplePortfolio() *domain.PortfolioData {
 	return &domain.PortfolioData{
 		Profile: domain.Profile{
-			Name:     "John Developer",
-			Title:    "Senior Full-Stack Engineer",
-			Email:    "john.developer@example.com",
-			Location: "San Francisco, CA",
-			Bio: `Passionate full-stack developer with 8+ years of experience building scalable web applications and distributed systems. I love creating elegant solutions to complex problems and mentoring junior developers.
+			Name:     "Ethan Eng",
+			Title:    "Full-Stack Engineer",
+			Email:    "ethaneng01@outlook.com",
+			Location: "Perth, Western Australia",
+			Bio: `Passionate full-stack developer with years of experience building scalable web applications with incredible UI/UX. I love being able to contruct elegant solutions to complex business problems in a way that provides the end-user with an engaging and immersive experience. I'm not only a techie. I also love working within collarborative teams and mentoring junior developers.
 
-I specialize in Go, React, and cloud infrastructure, with a strong focus on performance, reliability, and user experience. When I'm not coding, you can find me hiking, playing guitar, or contributing to open source projects.`,
+My tools of choice are Typescript and React, though I have experience working in .NET, Angular, Vue and Laravel codebases too! I'm well versed in cloud computing and infrastructure, having multiple projects and certification with both AWS and Azure. When I'm not coding, you can find me on the volleyball court competing as a player and mentoring as a coach.`,
 			Skills: []string{
-				"Go", "TypeScript", "React", "Node.js", "Python",
-				"PostgreSQL", "Redis", "Docker", "Kubernetes",
-				"AWS", "GCP", "Terraform", "GraphQL", "REST APIs",
-				"Microservices", "System Design", "DevOps",
+				"TypeScript", "React", "Node.js", "Next.js", ".NET", "SQL", "REST Api's", "Redis", "Docker",
+				"AWS", "Git", "System Design", "DevOps",
 			},
 			Interests: []string{
-				"Open Source Software",
-				"Distributed Systems",
+				"Fullstack Development",
 				"Developer Tools",
+				"Virtual/Augmented Reality",
 				"Machine Learning",
-				"Photography",
-				"Hiking",
-				"Music Production",
+				"Volleyball",
+				"Language Learning",
 			},
 			Languages: []string{
 				"English (Native)",
-				"Spanish (Conversational)",
-				"Portuguese (Basic)",
+				"Japanese (Basic)",
 			},
 			Certifications: []string{
-				"AWS Solutions Architect Professional",
-				"Kubernetes Administrator (CKA)",
-				"Google Cloud Professional Developer",
+				"AWS DevOps Engineer Professional",
+				"AWS Developer Associate",
+				"AWS AI Practitioner",
+				"AWS Cloud Practitioner",
 			},
 			UpdatedAt: time.Now(),
 		},
 		Experience: []domain.Experience{
 			{
-				ID:       "senior-eng-techcorp",
-				Company:  "TechCorp Industries",
-				Position: "Senior Full-Stack Engineer",
-				Location: "San Francisco, CA",
-				StartDate: time.Date(2021, 3, 1, 0, 0, 0, 0, time.UTC),
-				Current:  true,
-				Description: `Lead development of core platform services serving 2M+ users. Architect and implement scalable microservices using Go and React. Mentor junior developers and drive technical decisions across multiple teams.`,
+				ID:          "tech-lead-capricorn",
+				Company:     "Capricorn Society (Contractor)",
+				Position:    "Tech Lead / Full Stack Engineer",
+				Location:    "Perth, Western Australia / New Zealand",
+				StartDate:   time.Date(2023, 12, 1, 0, 0, 0, 0, time.UTC),
+				Current:     true,
+				Description: `Lead Support Engineer and later Tech Lead for the Capricorn EziParts application, serving a user base primarily located in New Zealand. Initially contracted to refactor and stabilize the legacy platform, I became the sole engineer responsible for end-to-end feature delivery, critical bug fixes, and direct stakeholder engagement. Managed AWS infrastructure, optimized database performance, and implemented new front-end features. As the team grew, I co-led a major re-architecture, transitioning from a Laravel/Vue/AWS stack to a modern React/.NET/Azure platform. Drove technical decisions, mentored new team members, and ensured a smooth migration while continuously improving system reliability, scalability, and user experience.`,
 				Achievements: []string{
 					"Reduced API response time by 60% through query optimization and caching",
-					"Led migration from monolith to microservices, improving deployment velocity by 4x",
-					"Mentored 5 junior developers, with 3 receiving promotions within 18 months",
-					"Designed and implemented real-time notification system handling 100k+ messages/day",
-					"Established code review practices that reduced production bugs by 40%",
+					"Decreased database size from ~9 million to ~2 million rows by optimizing data retention and archiving strategies",
+					"Solely maintained and enhanced the EziParts platform during critical support periods, resolving high-priority incidents and collaborating directly with stakeholders and end users",
+					"Co-led the successful migration from a Laravel/Vue/AWS stack to a React/.NET/Azure architecture, improving maintainability and scalability",
+					"Designed and implemented new AWS infrastructure, database procedures, and front-end features to support evolving business needs",
+					"Facilitated ETL processes and data warehouse integration to improve reporting and analytics capabilities",
+					"Mentored and onboarded new engineers, helping to establish best practices and support team growth",
+
+					"Mentored a new intern and helped onboard several other mid-level engineers, fostering a collaborative and supportive team environment",
 				},
 				Technologies: []string{
-					"Go", "React", "TypeScript", "PostgreSQL", "Redis",
-					"Docker", "Kubernetes", "AWS", "GraphQL", "gRPC",
+					"AWS", "Azure", "Laravel", "Vue", "React", ".NET",
+					"SQL", "ETL", "Data Warehouse", "Vite",
 				},
 			},
 			{
-				ID:       "fullstack-dev-startup",
-				Company:  "Innovative Startup Inc",
-				Position: "Full-Stack Developer",
-				Location: "Remote",
-				StartDate: time.Date(2019, 6, 1, 0, 0, 0, 0, time.UTC),
-				EndDate:   &[]time.Time{time.Date(2021, 2, 28, 0, 0, 0, 0, time.UTC)}[0],
-				Current:  false,
-				Description: `Built customer-facing web applications from the ground up. Collaborated directly with product and design teams to deliver features that improved user engagement by 150%.`,
+				ID:          "frontend-gap-minderoo",
+				Company:     "Minderoo Foundation (Walk Free Initiative)",
+				Position:    "Frontend Engineer / Full Stack Developer",
+				Location:    "Perth, Western Australia (Remote/Hybrid)",
+				StartDate:   time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC),
+				Current:     false,
+				Description: `Core frontend developer for the Governance Assessment Platform (GAP) 2.0, a data-driven application supporting the Walk Free initiative's mission to track and improve government action against modern slavery worldwide. As part of a small, agile team, I was the primary owner and contributor for the React-based frontend, responsible for initializing the codebase, implementing complex data visualizations, and integrating with a .NET EF Core backend. The platform enables researchers and partner organizations to monitor, analyze, and report on government progress using a robust relational database and Excel import/export features. Collaborated closely with in-house designers (Figma) and backend engineers to deliver a modern, maintainable, and user-friendly application.`,
 				Achievements: []string{
-					"Developed responsive dashboard used by 50k+ daily active users",
-					"Implemented OAuth2 authentication system with multiple providers",
-					"Built CI/CD pipeline reducing deployment time from 2 hours to 15 minutes",
-					"Created automated testing suite with 85% code coverage",
+					"Spearheaded the initialization and architecture of the React frontend, establishing best practices and reusable component patterns",
+					"Served as the primary contributor for all major frontend features, including complex data tables, visualizations, and Excel import/export functionality",
+					"Integrated TanStack Query for efficient data fetching and state management, improving frontend performance and maintainability",
+					"Collaborated with backend engineers to design and implement seamless API integrations with a .NET EF Core backend and AWS infrastructure",
+					"Worked closely with in-house designers to translate Figma designs into responsive, accessible, and visually consistent UI components",
+					"Enabled researchers and partners to efficiently track, analyze, and export government compliance data across multiple years and countries",
+					"Contributed to a successful migration from a legacy system, significantly improving user experience and data reliability for global stakeholders",
 				},
 				Technologies: []string{
-					"Node.js", "React", "MongoDB", "Express.js", "AWS",
-					"Jest", "Cypress", "GitHub Actions", "Terraform",
+					"React", "TanStack Query", "Tailwind CSS", ".NET", "EF Core",
+					"AWS", "SQL", "Excel Import/Export", "Figma", "Jest",
 				},
 			},
 			{
-				ID:       "software-dev-enterprise",
-				Company:  "Enterprise Solutions Ltd",
-				Position: "Software Developer",
-				Location: "Austin, TX",
-				StartDate: time.Date(2017, 1, 1, 0, 0, 0, 0, time.UTC),
-				EndDate:   &[]time.Time{time.Date(2019, 5, 31, 0, 0, 0, 0, time.UTC)}[0],
-				Current:  false,
+				ID:          "software-dev-enterprise",
+				Company:     "Enterprise Solutions Ltd",
+				Position:    "Software Developer",
+				Location:    "Austin, TX",
+				StartDate:   time.Date(2017, 1, 1, 0, 0, 0, 0, time.UTC),
+				EndDate:     &[]time.Time{time.Date(2019, 5, 31, 0, 0, 0, 0, time.UTC)}[0],
+				Current:     false,
 				Description: `Developed internal business applications and APIs. Worked on legacy system modernization and database optimization projects.`,
 				Achievements: []string{
 					"Modernized legacy Java application, improving performance by 3x",
@@ -106,8 +109,8 @@ I specialize in Go, React, and cloud infrastructure, with a strong focus on perf
 		},
 		Projects: []domain.Project{
 			{
-				ID:   "tui-portfolio",
-				Name: "SSH TUI Portfolio",
+				ID:          "tui-portfolio",
+				Name:        "SSH TUI Portfolio",
 				Description: "Interactive terminal-based portfolio accessible via SSH",
 				LongDescription: `A unique portfolio application built with Go and Charm's TUI libraries. Users can SSH directly into the portfolio to explore my work experience, projects, and skills in an interactive terminal interface.
 
@@ -125,8 +128,8 @@ Features include smooth navigation, responsive design, and a clean terminal aest
 				Category: "cli",
 			},
 			{
-				ID:   "realtime-chat",
-				Name: "Realtime Chat Platform",
+				ID:          "realtime-chat",
+				Name:        "Realtime Chat Platform",
 				Description: "Scalable chat application with WebSocket support",
 				LongDescription: `High-performance chat platform supporting real-time messaging, file sharing, and video calls. Built with Go backend and React frontend, designed to handle thousands of concurrent users.
 
@@ -146,8 +149,8 @@ The system uses WebSockets for real-time communication, Redis for session manage
 				Category: "web",
 			},
 			{
-				ID:   "api-gateway",
-				Name: "Microservices API Gateway",
+				ID:          "api-gateway",
+				Name:        "Microservices API Gateway",
 				Description: "High-performance API gateway for microservices architecture",
 				LongDescription: `Custom-built API gateway designed for high-throughput microservices environments. Features include load balancing, circuit breakers, rate limiting, and comprehensive metrics collection.
 
@@ -166,8 +169,8 @@ Handles 50k+ requests per second with sub-5ms latency. Built with Go for maximum
 				Category: "backend",
 			},
 			{
-				ID:   "dev-tools-cli",
-				Name: "Developer Productivity CLI",
+				ID:          "dev-tools-cli",
+				Name:        "Developer Productivity CLI",
 				Description: "Command-line tool for common development workflows",
 				LongDescription: `A comprehensive CLI tool that streamlines common development tasks like project scaffolding, code formatting, testing, and deployment. Supports multiple programming languages and integrates with popular development tools.
 

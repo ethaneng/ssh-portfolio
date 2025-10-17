@@ -64,6 +64,37 @@ func DefaultTheme() Theme {
 	}
 }
 
+// HighContrastTheme returns a high contrast theme for accessibility
+func HighContrastTheme() Theme {
+	return Theme{
+		// High contrast colors
+		Primary:     lipgloss.Color("#ffffff"),  // pure white
+		Secondary:   lipgloss.Color("#ff0000"),  // pure red  
+		Accent:      lipgloss.Color("#00ff00"),  // pure green
+		
+		// UI colors
+		Background:  lipgloss.Color("#000000"),  // pure black
+		Surface:     lipgloss.Color("#000000"),  // pure black
+		Border:      lipgloss.Color("#ffffff"),  // pure white border
+		
+		// Text colors
+		Text:        lipgloss.Color("#ffffff"),  // pure white
+		TextMuted:   lipgloss.Color("#cccccc"),  // light gray
+		TextDim:     lipgloss.Color("#999999"),  // medium gray
+		
+		// Interactive colors
+		Highlight:   lipgloss.Color("#ffff00"),  // pure yellow
+		Selection:   lipgloss.Color("#ffffff"),  // pure white
+		Focus:       lipgloss.Color("#ffff00"),  // pure yellow
+		
+		// Status colors
+		Success:     lipgloss.Color("#00ff00"),  // pure green
+		Warning:     lipgloss.Color("#ffff00"),  // pure yellow
+		Error:       lipgloss.Color("#ff0000"),  // pure red
+		Info:        lipgloss.Color("#00ffff"),  // pure cyan
+	}
+}
+
 // Styles holds all the styling definitions for the application
 type Styles struct {
 	Theme Theme
@@ -114,6 +145,12 @@ type Styles struct {
 	// Animation styles
 	Cursor            lipgloss.Style
 	TypewriterCursor  lipgloss.Style
+	
+	// Feedback styles
+	NavigationFeedback lipgloss.Style
+	ProgressBar        lipgloss.Style
+	ProgressFilled     lipgloss.Style
+	LoadingSpinner     lipgloss.Style
 }
 
 // NewStyles creates a new Styles instance with the given theme
@@ -273,6 +310,24 @@ func NewStyles(theme Theme) *Styles {
 	s.TypewriterCursor = lipgloss.NewStyle().
 		Foreground(theme.Primary).
 		Background(theme.Primary)
+	
+	// Feedback styles
+	s.NavigationFeedback = lipgloss.NewStyle().
+		Foreground(theme.Success).
+		Bold(true).
+		Blink(true)
+	
+	s.ProgressBar = lipgloss.NewStyle().
+		Foreground(theme.TextDim).
+		Background(theme.Surface)
+	
+	s.ProgressFilled = lipgloss.NewStyle().
+		Foreground(theme.Primary).
+		Background(theme.Primary)
+	
+	s.LoadingSpinner = lipgloss.NewStyle().
+		Foreground(theme.Primary).
+		Bold(true)
 	
 	return s
 }

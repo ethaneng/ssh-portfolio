@@ -1,9 +1,12 @@
 package ui
 
 import (
+	"fmt"
 	"ssh-portfolio/internal/domain"
-	"github.com/charmbracelet/lipgloss"
 	"strings"
+	"time"
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 )
 
 // LayoutManager handles the 3-panel layout rendering
@@ -98,6 +101,10 @@ func (lm *LayoutManager) renderHeader(m *Model) string {
 		prefix := ""
 		if i == m.Navigation.SelectedNavIndex {
 			prefix = "▶ "
+			// Add navigation feedback visual enhancement
+			if m.NavigationFeedback.ShowFeedback && (strings.HasPrefix(m.NavigationFeedback.LastAction, "nav_") || strings.HasPrefix(m.NavigationFeedback.LastAction, "hotkey_")) {
+				style = lm.styles.NavigationFeedback
+			}
 		}
 		
 		itemText := prefix + item.Hotkey + ". " + item.Label
@@ -108,7 +115,7 @@ func (lm *LayoutManager) renderHeader(m *Model) string {
 	navContent := lipgloss.JoinHorizontal(lipgloss.Left, navItems...)
 	
 	// Add help text on the right
-	helpText := lm.styles.Muted.Render("h/l or ←/→: Pages • j/k or ↑/↓: Items • 1-4: Quick Nav • q: Quit")
+	helpText := lm.styles.Muted.Render("h/l or ←/→: Pages • j/k or ↑/↓: Items • 1-4: Quick Nav • Ctrl+M: Motion • q: Quit")
 	
 	// Calculate spacing to right-align help text
 	usedWidth := lipgloss.Width(navContent) + lipgloss.Width(helpText)
@@ -165,6 +172,10 @@ func (lm *LayoutManager) renderSidebar(m *Model) string {
 		prefix := "  "
 		if i == m.Navigation.SelectedSidebarIndex {
 			prefix = "▶ "
+			// Add sidebar navigation feedback
+			if m.NavigationFeedback.ShowFeedback && strings.HasPrefix(m.NavigationFeedback.LastAction, "sidebar_") {
+				style = lm.styles.NavigationFeedback
+			}
 		} else if item.Selected {
 			prefix = "• "
 		}
@@ -195,14 +206,33 @@ func (lm *LayoutManager) renderContent(m *Model) string {
 		Width(lm.contentWidth).
 		Height(lm.contentHeight)
 	
-	// Get content based on current page and sidebar selection
-	content := lm.getContentForCurrentSelection(m)
+	var content string
 	
-	// Apply typewriter effect if active
-	if m.UI.TypewriterIndex > 0 && m.UI.TypewriterIndex < len(content) {
-		content = content[:m.UI.TypewriterIndex]
-		if m.UI.ShowCursor {
-			content += lm.styles.TypewriterCursor.Render(" ")
+	// Show loading state if content is loading
+	if m.ContentLoader.IsLoading {
+		content = lm.renderLoadingContent(m)
+	} else if m.ContentLoader.Error != nil {
+		content = lm.renderErrorContent(m)
+	} else {
+		// Get content based on current page and sidebar selection
+		content = lm.getContentForCurrentSelection(m)
+		
+		// Apply page transition effects
+		if m.PageTransition.Active {
+			content = lm.applyTransitionEffect(content, m)
+		}
+		
+		// Apply typewriter effect if active
+		if m.TypewriterEffect.Active && m.TypewriterEffect.CurrentIndex > 0 && m.TypewriterEffect.CurrentIndex < len(content) {
+			content = content[:m.TypewriterEffect.CurrentIndex]
+		}
+		
+		// Legacy typewriter support (keeping for compatibility)
+		if m.UI.TypewriterIndex > 0 && m.UI.TypewriterIndex < len(content) {
+			content = content[:m.UI.TypewriterIndex]
+			if m.UI.ShowCursor {
+				content += lm.styles.TypewriterCursor.Render(" ")
+			}
 		}
 	}
 	
@@ -245,22 +275,27 @@ func (lm *LayoutManager) renderAboutContent(portfolio *domain.PortfolioData, sec
 	
 	switch section {
 	case "overview":
-		content.WriteString(lm.styles.ContentTitle.Render("About Me") + "\n\n")
+		content.WriteString(lm.renderTypewriterTitle("About Me") + "\n\n")
 		content.WriteString(lm.styles.ContentBody.Render(portfolio.Profile.Bio) + "\n\n")
 		content.WriteString(lm.styles.ContentSubtitle.Render("Title: ") + portfolio.Profile.Title + "\n")
 		content.WriteString(lm.styles.ContentSubtitle.Render("Location: ") + portfolio.Profile.Location + "\n")
 	case "skills":
-		content.WriteString(lm.styles.ContentTitle.Render("Technical Skills") + "\n\n")
-		for _, skill := range portfolio.Profile.Skills {
-			content.WriteString("• " + skill + "\n")
+		content.WriteString(lm.renderTypewriterTitle("Technical Skills") + "\n\n")
+		skillsDisplay := lm.createSkillsDisplay(portfolio.Profile.Skills)
+		for _, skill := range skillsDisplay {
+			if skill.ShowBar {
+				content.WriteString(lm.renderSkillWithProgress(skill) + "\n")
+			} else {
+				content.WriteString("• " + skill.Name + "\n")
+			}
 		}
 	case "interests":
-		content.WriteString(lm.styles.ContentTitle.Render("Interests") + "\n\n")
+		content.WriteString(lm.renderTypewriterTitle("Interests") + "\n\n")
 		for _, interest := range portfolio.Profile.Interests {
 			content.WriteString("• " + interest + "\n")
 		}
 	case "languages":
-		content.WriteString(lm.styles.ContentTitle.Render("Languages") + "\n\n")
+		content.WriteString(lm.renderTypewriterTitle("Languages") + "\n\n")
 		for _, lang := range portfolio.Profile.Languages {
 			content.WriteString("• " + lang + "\n")
 		}
@@ -275,7 +310,7 @@ func (lm *LayoutManager) renderExperienceContent(portfolio *domain.PortfolioData
 	var content strings.Builder
 	
 	if section == "timeline" {
-		content.WriteString(lm.styles.ContentTitle.Render("Work Experience") + "\n\n")
+		content.WriteString(lm.renderTypewriterTitle("Work Experience") + "\n\n")
 		for _, exp := range portfolio.Experience {
 			content.WriteString(lm.styles.ContentSubtitle.Render(exp.Position) + "\n")
 			content.WriteString(lm.styles.ContentHighlight.Render(exp.Company) + " • " + exp.Location + "\n")
@@ -286,7 +321,7 @@ func (lm *LayoutManager) renderExperienceContent(portfolio *domain.PortfolioData
 		// Show specific experience details
 		for _, exp := range portfolio.Experience {
 			if exp.ID == section {
-				content.WriteString(lm.styles.ContentTitle.Render(exp.Position) + "\n")
+				content.WriteString(lm.renderTypewriterTitle(exp.Position) + "\n")
 				content.WriteString(lm.styles.ContentSubtitle.Render(exp.Company) + "\n\n")
 				content.WriteString(exp.Description + "\n\n")
 				
@@ -316,7 +351,7 @@ func (lm *LayoutManager) renderExperienceContent(portfolio *domain.PortfolioData
 func (lm *LayoutManager) renderProjectsContent(portfolio *domain.PortfolioData, section string) string {
 	var content strings.Builder
 	
-	content.WriteString(lm.styles.ContentTitle.Render("Projects") + "\n\n")
+	content.WriteString(lm.renderTypewriterTitle("Projects") + "\n\n")
 	
 	for _, project := range portfolio.Projects {
 		content.WriteString(lm.styles.ContentSubtitle.Render(project.Name) + "\n")
@@ -339,19 +374,19 @@ func (lm *LayoutManager) renderContactContent(portfolio *domain.PortfolioData, s
 	
 	switch section {
 	case "info":
-		content.WriteString(lm.styles.ContentTitle.Render("Contact Information") + "\n\n")
+		content.WriteString(lm.renderTypewriterTitle("Contact Information") + "\n\n")
 		content.WriteString(lm.styles.ContentSubtitle.Render("Email: ") + portfolio.Contact.Email + "\n")
 		content.WriteString(lm.styles.ContentSubtitle.Render("Location: ") + portfolio.Contact.Location + "\n")
 		if portfolio.Contact.Website != "" {
 			content.WriteString(lm.styles.ContentSubtitle.Render("Website: ") + portfolio.Contact.Website + "\n")
 		}
 	case "social":
-		content.WriteString(lm.styles.ContentTitle.Render("Social Links") + "\n\n")
+		content.WriteString(lm.renderTypewriterTitle("Social Links") + "\n\n")
 		for platform, url := range portfolio.Contact.SocialLinks {
 			content.WriteString(lm.styles.ContentHighlight.Render(platform) + ": " + url + "\n")
 		}
 	case "availability":
-		content.WriteString(lm.styles.ContentTitle.Render("Availability") + "\n\n")
+		content.WriteString(lm.renderTypewriterTitle("Availability") + "\n\n")
 		content.WriteString(portfolio.Contact.Availability + "\n")
 	default:
 		return lm.renderContactContent(portfolio, "info")
@@ -369,4 +404,208 @@ func (lm *LayoutManager) updateCachedViews(m *Model) {
 		m.UI.ViewportHeight = lm.height
 		m.invalidateViews()
 	}
+}
+
+// renderLoadingContent renders content loading state
+func (lm *LayoutManager) renderLoadingContent(m *Model) string {
+	var content strings.Builder
+	
+	// Animated loading spinner
+	spinners := []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
+	spinnerIndex := int(time.Now().UnixMilli()/100) % len(spinners)
+	spinner := spinners[spinnerIndex]
+	
+	loadingText := lm.styles.LoadingSpinner.Render(spinner) + " Loading content..."
+	content.WriteString(loadingText + "\n\n")
+	
+	// Progress bar if available
+	if m.ContentLoader.Progress > 0 {
+		barWidth := 30
+		filled := int(m.ContentLoader.Progress * float64(barWidth))
+		bar := strings.Repeat("█", filled) + strings.Repeat("░", barWidth-filled)
+		progressText := fmt.Sprintf("[%s] %.0f%%", bar, m.ContentLoader.Progress*100)
+		content.WriteString(lm.styles.ProgressBar.Render(progressText) + "\n")
+	}
+	
+	return content.String()
+}
+
+// renderErrorContent renders content error state
+func (lm *LayoutManager) renderErrorContent(m *Model) string {
+	var content strings.Builder
+	
+	content.WriteString(lm.styles.Error.Render("⚠ Error Loading Content") + "\n\n")
+	content.WriteString(lm.styles.Muted.Render(m.ContentLoader.Error.Error()) + "\n\n")
+	content.WriteString(lm.styles.Body.Render("Please try navigating to a different section or refresh the page.") + "\n")
+	
+	return content.String()
+}
+
+// applyTransitionEffect applies fade transition effects to content
+func (lm *LayoutManager) applyTransitionEffect(content string, m *Model) string {
+	if !m.PageTransition.Active {
+		return content
+	}
+	
+	progress := m.PageTransition.Progress
+	
+	switch m.PageTransition.Stage {
+	case 1: // fade_out
+		// Reduce opacity by reducing character visibility
+		opacity := 1.0 - (progress * 2.0) // Fade out in first half
+		if opacity < 0 {
+			opacity = 0
+		}
+		return lm.applyOpacity(content, opacity)
+		
+	case 2: // fade_in
+		// Increase opacity
+		opacity := (progress - 0.5) * 2.0 // Fade in in second half
+		if opacity < 0 {
+			opacity = 0
+		}
+		if opacity > 1.0 {
+			opacity = 1.0
+		}
+		return lm.applyOpacity(content, opacity)
+		
+	default:
+		return content
+	}
+}
+
+// applyOpacity simulates opacity by color manipulation
+func (lm *LayoutManager) applyOpacity(content string, opacity float64) string {
+	if opacity >= 1.0 {
+		return content
+	}
+	
+	if opacity <= 0.0 {
+		// Return empty space to maintain layout
+		lines := strings.Split(content, "\n")
+		emptyLines := make([]string, len(lines))
+		for i := range emptyLines {
+			emptyLines[i] = ""
+		}
+		return strings.Join(emptyLines, "\n")
+	}
+	
+	// Simple opacity simulation by making text dimmer
+	if opacity < 0.5 {
+		return lm.styles.Dim.Render(content)
+	} else {
+		return lm.styles.Muted.Render(content)
+	}
+}
+
+// renderTypewriterTitle renders a title with optional typewriter effect
+func (lm *LayoutManager) renderTypewriterTitle(title string) string {
+	// For now, just render the styled title
+	// The typewriter effect will be applied later in the content rendering pipeline
+	return lm.styles.ContentTitle.Render(title)
+}
+
+// startTypewriterEffect initiates a typewriter effect for the given text
+func (lm *LayoutManager) startTypewriterEffect(m *Model, text string, target string) tea.Cmd {
+	// Skip if reduced motion is enabled or performance is poor
+	if m.MotionPreferences.ShouldSkipAnimation() || m.PerformanceMetrics.ShouldReduceAnimations() {
+		return nil
+	}
+	
+	m.TypewriterEffect.Text = text
+	m.TypewriterEffect.CurrentIndex = 0
+	m.TypewriterEffect.Active = true
+	m.TypewriterEffect.Target = target
+	
+	return tea.Tick(m.TypewriterEffect.Speed, func(t time.Time) tea.Msg {
+		return TypewriterMsg{
+			Text:     text,
+			Index:    1,
+			Target:   target,
+			Complete: false,
+		}
+	})
+}
+
+// createSkillsDisplay converts skill strings to SkillDisplay objects with progress levels
+func (lm *LayoutManager) createSkillsDisplay(skills []string) []domain.SkillDisplay {
+	// Map skills to proficiency levels
+	skillLevels := map[string]float64{
+		// Primary skills (Expert)
+		"TypeScript": 0.95,
+		"React":      0.95,
+		"Node.js":    0.90,
+		"JavaScript": 0.95,
+		"HTML":       0.95,
+		"CSS":        0.90,
+		
+		// Backend skills (Advanced)
+		".NET":       0.85,
+		"SQL":        0.85,
+		"REST Api's": 0.90,
+		"REST APIs":  0.90,
+		
+		// Infrastructure (Advanced/Intermediate)
+		"AWS":        0.85,
+		"Docker":     0.80,
+		"Redis":      0.75,
+		
+		// Development tools (Advanced)
+		"Git":          0.90,
+		"System Design": 0.80,
+		"DevOps":       0.75,
+		"Next.js":      0.85,
+		
+		// Default level for unlisted skills
+	}
+	
+	var skillsDisplay []domain.SkillDisplay
+	for _, skill := range skills {
+		level, exists := skillLevels[skill]
+		if !exists {
+			level = 0.70 // Default intermediate level
+		}
+		
+		skillsDisplay = append(skillsDisplay, domain.SkillDisplay{
+			Name:    skill,
+			Level:   level,
+			ShowBar: true, // Show progress bars for all skills
+		})
+	}
+	
+	return skillsDisplay
+}
+
+// renderSkillWithProgress renders a skill with a progress bar
+func (lm *LayoutManager) renderSkillWithProgress(skill domain.SkillDisplay) string {
+	// Create progress bar
+	barWidth := 16
+	filled := int(skill.Level * float64(barWidth))
+	bar := strings.Repeat("█", filled) + strings.Repeat("░", barWidth-filled)
+	
+	// Determine skill level text
+	var levelText string
+	switch {
+	case skill.Level >= 0.90:
+		levelText = "Expert"
+	case skill.Level >= 0.80:
+		levelText = "Advanced"
+	case skill.Level >= 0.70:
+		levelText = "Intermediate"
+	default:
+		levelText = "Beginner"
+	}
+	
+	// Format: "Go Programming     [████████████░░░░] Expert"
+	skillName := skill.Name
+	if len(skillName) < 18 {
+		skillName = skillName + strings.Repeat(" ", 18-len(skillName))
+	} else if len(skillName) > 18 {
+		skillName = skillName[:18]
+	}
+	
+	return fmt.Sprintf("%s [%s] %s", 
+		skillName,
+		lm.styles.ProgressFilled.Render(bar),
+		lm.styles.Muted.Render(levelText))
 }
